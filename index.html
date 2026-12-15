@@ -37,6 +37,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .brand small{color:var(--muted);font-size:13px;letter-spacing:.16em}
 .steps{display:flex;flex-direction:column;gap:2px}
 @media (max-width:820px){.steps{flex-direction:row;overflow-x:auto;padding-bottom:4px}}
+.steps .grp{font-size:13px;color:var(--brand);font-weight:700;letter-spacing:.06em;padding:10px 10px 2px}
+@media (max-width:820px){.steps .grp{display:none}}
 .steps button{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--muted);font:inherit;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .steps button[aria-current="true"]{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--line)}
 .steps .dot{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--soft);color:var(--muted)}
@@ -107,7 +109,7 @@ tfoot td{font-weight:700;background:var(--soft)}
 
 <div class="wrap">
 <aside class="side">
-  <div class="brand"><b>企劃書資料夾</b><small>冠成家電 · 企劃書案件頁產生器</small></div>
+  <div class="brand"><b>企劃書資料夾</b><small>冠成家電 · 標案企劃書工作台</small></div>
   <nav class="steps" id="steps" aria-label="步驟"></nav>
   <div class="filebtns">
     <button class="btn" id="saveJson">匯出企劃書檔（.json）</button>
@@ -159,14 +161,17 @@ const CHECKS=[
   ["brand","範本中本案品牌的服務據點、品牌介紹已取消隱藏，其他品牌頁已刪除"],
   ["stamp","ERP 報價單為蓋章版，總價與網頁填寫一致"],
 ];
-const blank=()=>({v:1,info:{org:"",caseNo:"",caseName:"",date:"",presenter:"",title:"",company:"冠成家電股份有限公司",copy:"正本",warranty:"",deadline:"",budget:""},
-  rubric:[],brand:"禾聯",sched:[],quote:[],quoteMode:"upload",quoteImgs:[],quoteTotal:"",lumps:[],sites:[],feedback:[],checks:{}});
+const blank=()=>({v:1,info:{org:"",caseNo:"",caseName:"",date:"",presenter:"",title:"",company:"冠成家電股份有限公司",copy:"正本",warranty:"",deadline:"",budget:"",pageLimit:"",copies:"",talkMin:"",qaMin:"",people:"",deadlineText:"",dueText:"",method:"",paper:""},
+  rubric:[],brand:"禾聯",sched:[],quote:[],quoteMode:"upload",quoteImgs:[],quoteTotal:"",lumps:[],sites:[],feedback:[],checks:{},docs:[],docText:"",reqs:[],specs:[],model:"",rules:[],extract:null});
 function sample(){const c=blank();Object.assign(c.info,{org:"【範例】臺南市立中山國民中學",caseNo:"【範例】115-001",caseName:"【範例】115年度教室冷氣汰換財物採購",date:"2026-12-10",presenter:"王小明",title:"業務經理",warranty:"3",deadline:"60",budget:"1490000"});
   c.rubric=RUBRIC_PRESETS["中興國中"].map(([name,pts,ch])=>({name,pts,ch,pg:""}));
   c.sched=[{t:"評選、決標",a:"2026-12-10",b:""},{t:"現場會勘、確認配置",a:"2026-12-11",b:"2026-12-18"},{t:"設備備料",a:"2026-12-14",b:"2027-01-08"},{t:"安裝施工（配合下課及假日）",a:"2027-01-11",b:"2027-01-29"},{t:"測試、教育訓練",a:"2027-02-01",b:"2027-02-03"},{t:"報請驗收",a:"2027-02-05",b:""}];
   c.quote=[{name:"一對一變頻冷暖分離式冷氣",spec:"8.0kW／一級能效",qty:20,unit:"組",price:52000,note:""},{name:"冷氣安裝工程",spec:"含銅管 4M、排水管",qty:20,unit:"組",price:6970,note:""},{name:"電力工程",spec:"",qty:1,unit:"式",price:85000,note:""},{name:"舊機拆除及回收",spec:"",qty:20,unit:"台",price:800,note:""}];
   c.quoteMode="upload";c.quoteTotal="1344420";c.lumps=[{name:"電力工程",note:"含主開關箱、幹線配管配線、各樓層 NFB 分箱"}];
   c.feedback=[{title:"加贈 DC 循環扇",desc:"每間教室 1 台，加速冷房、更省電"},{title:"每年免費保養 1 次",desc:"保固期內清洗濾網與檢查冷媒"}];
+  c.specs=[{item:"冷房能力",req:"【範例】每間教室冷房能力 7.1kW 以上",offer:"8.0kW",verdict:"優於"},{item:"能源效率",req:"【範例】能源效率 1 級",offer:"1 級（CSPF 5.37）",verdict:"符合"},{item:"冷媒",req:"【範例】使用 R32 或 R410A 環保冷媒",offer:"R32",verdict:"符合"}];c.model="HI-JT80TSH";
+  c.reqs=[{text:"【範例】得標廠商應於決標次日起 60 日曆天內完成安裝並報驗",done:true,how:"甘特圖排定 52 天完成安裝，第 57 天報驗"},{text:"【範例】施工期間不得影響正常教學",done:true,how:"配合下課及假日施工，施工區設警示"}];
+  Object.assign(c.info,{pageLimit:"25",talkMin:"15",qaMin:"10",people:"3"});
   c.example=true;return c;}
 let C;
 try{C=JSON.parse(localStorage.getItem("kc-case")||"null");}catch(e){C=null;}
@@ -218,11 +223,12 @@ function issues(){
 function quoteTotals(){if(C.quoteMode==="upload"){const t=num(C.quoteTotal);return{sub:0,tax:0,total:t};}const sub=C.quote.reduce((a,q)=>a+num(q.qty)*num(q.price),0),tax=Math.round(sub*0.05);return{sub,tax,total:sub+tax};}
 
 /* ---------------- steps ---------------- */
-const STEPS=[["info","基本資料"],["rubric","評選項目"],["brand","投標品牌"],["sched","履約期程"],["sites","現場施工圖"],["quote","報價明細"],["feedback","創意回饋"],["check","檢查與轉出"]];
-let cur="info";try{cur=localStorage.getItem("kc-case-step")||"info";}catch(e){}
-function renderSteps(){const I=issues();
-  $("steps").innerHTML=STEPS.map(([k,n],i)=>{const bad=I.some(x=>x.step===k&&x.level==="bad"),warn=I.some(x=>x.step===k);
-    return `<button data-step="${k}" aria-current="${k===cur}"><span class="dot ${bad?"bad":warn?"":"ok"}">${bad?"!":warn?i+1:"✓"}</span>${n}</button>`}).join("");}
+const STEPS=[["docs","丟招標文件"],["info","基本資料"],["rubric","評選項目"],["specs","規範對照"],["map","委員視角"],["brand","投標品牌"],["sched","履約期程"],["sites","現場施工圖"],["quote","報價明細"],["feedback","創意回饋"],["check","檢查與產出"]];
+const STEP_GROUPS=[["1　丟文件，自動抓",["docs"]],["2　確認資料",["info","rubric","specs"]],["3　委員視角",["map"]],["4　補充內容",["brand","sched","sites","quote","feedback"]],["5　產出",["check"]]];
+let cur="docs";try{cur=localStorage.getItem("kc-case-step")||"docs";}catch(e){}
+function renderSteps(){const I=issues();let n=0;
+  $("steps").innerHTML=STEP_GROUPS.map(([g,ks])=>`<span class="grp">${g}</span>`+ks.map(k=>{n++;const nm=STEPS.find(x=>x[0]===k)[1],bad=I.some(x=>x.step===k&&x.level==="bad"),warn=I.some(x=>x.step===k);
+    return `<button data-step="${k}" aria-current="${k===cur}"><span class="dot ${bad?"bad":warn?"":"ok"}">${bad?"!":warn?n:"✓"}</span>${nm}</button>`}).join("")).join("");}
 function renderSum(){const I=issues(),bad=I.filter(x=>x.level==="bad").length,warn=I.length-bad,t=quoteTotals();
   $("sumLine").innerHTML=`${esc(C.info.caseName||"未命名案件")}　｜　總價 <b>${money(t.total)}</b>　｜　${bad?`<b style="color:var(--bad)">${bad} 項必改</b>`:"<b style='color:var(--ok)'>必填完成</b>"}${warn?`、${warn} 項提醒`:""}${saveWarn?"　｜　<b style='color:var(--bad)'>瀏覽器無法暫存資料（照片太多或已封鎖儲存），請記得匯出企劃書檔</b>":""}`;
   renderSteps();}
@@ -377,11 +383,309 @@ async function pdfToImages(file,onPage){
   return out;}
 
 /* ---------------- render + events ---------------- */
+/* ================= v2：招標文件解析、委員視角、規範對照、承諾與簡報準備 ================= */
+const V2_DEFAULTS={docs:[],docText:"",reqs:[],specs:[],model:"",rules:[],extract:null};
+function ensureV2(){for(const k in V2_DEFAULTS)if(C[k]===undefined)C[k]=JSON.parse(JSON.stringify(V2_DEFAULTS[k]));
+  for(const k of ["pageLimit","copies","talkMin","qaMin","people","deadlineText","dueText","method","paper"])if(C.info[k]===undefined)C.info[k]="";}
+ensureV2();
+
+/* ---------- 讀檔 ---------- */
+async function fileToText(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith(".pdf")){
+    const lib=window.pdfjsLib;if(!lib)throw new Error("PDF 工具沒有載入，請重新整理");
+    lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[];
+    for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();let lastY=null,line="";
+      for(const it of tc.items){const y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>3){out.push(line);line="";}line+=it.str;lastY=y;if(it.hasEOL){out.push(line);line="";lastY=null;}}
+      if(line)out.push(line);}
+    const t=out.join("\n");if(t.replace(/\s/g,"").length<30)throw new Error("這份 PDF 是掃描圖檔，讀不到文字；請改用可選取文字的 PDF 或 Word 檔");
+    return t;}
+  if(n.endsWith(".docx")||n.endsWith(".odt")){
+    const z=await JSZip.loadAsync(f),xf=z.file("word/document.xml")||z.file("content.xml");if(!xf)throw new Error("讀不到文件內容");
+    const dom=new DOMParser().parseFromString(await xf.async("string"),"application/xml");
+    const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",body=dom.getElementsByTagNameNS(W,"body")[0];
+    if(!body)return dom.documentElement.textContent;
+    const pt=p=>Array.from(p.getElementsByTagNameNS(W,"t")).map(t=>t.textContent).join(""),lines=[];
+    for(const el of Array.from(body.children)){
+      if(el.localName==="p")lines.push(pt(el));
+      else if(el.localName==="tbl")for(const tr of Array.from(el.getElementsByTagNameNS(W,"tr"))){
+        const cells=Array.from(tr.getElementsByTagNameNS(W,"tc")).map(tc=>Array.from(tc.getElementsByTagNameNS(W,"p")).map(pt).join(" ").trim());
+        lines.push(cells.filter((c,i)=>i===0||c!==cells[i-1]).join(" | "));}}
+    return lines.join("\n");}
+  if(/\.(txt|md|csv)$/.test(n))return await f.text();
+  if(n.endsWith(".doc"))throw new Error("舊版 .doc 讀不到，請用 Word 另存成 .docx 再丟進來");
+  throw new Error("只支援 PDF、Word（.docx）、TXT");
+}
+
+/* ---------- 擷取規則 ---------- */
+const ZH={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+const zhNum=s=>/^\d+$/.test(s)?+s:(s==="十"?10:s.length===1?ZH[s]:s[0]==="十"?10+(ZH[s[1]]||0):(ZH[s[0]]||0)*10+(ZH[s[2]]||0));
+const rocIso=(y,m,d)=>{y=+y;if(y<1911)y+=1911;return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;};
+function guessChapter(n){
+  if(/簡報|詢答|答詢/.test(n))return "簡報及詢答";
+  if(/價格|報價|價金|經費|單價|費用/.test(n))return "規格及詳細價目表";
+  if(/保固|維護|維修|因應/.test(n))return "保固及維修";
+  if(/創新|創意|回饋|助益|加值/.test(n))return "創意回饋";
+  if(/進度|時程|期程|交付|品質管理|品管/.test(n))return "履約期程規劃";
+  if(/實績|績效|經驗|財務|商譽|爭議/.test(n))return "工程實績";
+  if(/組織|人員|專業能力|公司|履約能力/.test(n))return "公司介紹";
+  if(/施工|安裝|工法|材料|瞭解|了解/.test(n))return "使用工料及安裝說明";
+  return "冷氣介紹";}
+const PTS_RE=/^\d{1,2}(\.\d)?\s*(%|％|分)?$/;
+function findRubric(L){
+  const cand=[];
+  L.forEach((l,i)=>{let name=null,pts=null;
+    if(l.includes(" | ")){const cells=l.split(" | ").map(s=>s.trim()).filter(Boolean);
+      let ni=-1;for(let j=cells.length-1;j>0;j--)if(PTS_RE.test(cells[j])){ni=j;break;}
+      if(ni>0){pts=parseFloat(cells[ni]);name=cells.slice(0,ni).filter(c=>!PTS_RE.test(c)&&!/^[一二三四五六七八九十]+$|^\d+\.?$/.test(c)).join("：");}}
+    else{const y=l.match(/^(?:[（(]?[一二三四五六七八九十\dA-Za-z][)）.、]\s*)?(.{2,46}?)[\s：:…．.]*?(\d{1,2}(?:\.\d)?)\s*(?:%|％|分)\s*$/);
+      if(y){name=y[1];pts=parseFloat(y[2]);}}
+    if(name&&pts>0&&pts<=60&&!/年|月|日|頁|份|分鐘|元|合格|合計|總計|小計|總分|以上|以下/.test(name))cand.push({i,name:name.replace(/\s+/g,"").slice(0,70),pts});});
+  let best=null;
+  for(let a=0;a<cand.length;a++){let s=0;for(let b=a;b<cand.length;b++){if(b>a&&cand[b].i-cand[b-1].i>6)break;s+=cand[b].pts;
+    if(Math.abs(s-100)<0.01){const run=cand.slice(a,b+1);if(!best||run.length>best.length)best=run;break;}if(s>100)break;}}
+  return (best||[]).map(r=>({name:r.name,pts:r.pts,ch:guessChapter(r.name),pg:""}));}
+const SPEC_CATS=[["冷房能力",/kW|ＫＷ|kcal|BTU|冷房能力|冷凍噸|\dRT|噸/i],["能源效率",/能源效率|能效|CSPF|EER|一級|1級|第一級/],["冷媒",/冷媒|R-?32|R-?410/i],["變頻",/變頻/],["電源",/220V|110V|380V|單相|三相|電源/],["運轉噪音",/dB|分貝|噪音|音量/],["標章認證",/節能標章|環保標章|商品驗證|安全認證|BSMI/],["控制與計費",/遙控|通訊埠|中央監控|集中控制|IC卡|讀卡|計費/],["安裝材料",/銅管|排水管|保溫|支架|管槽|配管/],["拆除回收",/拆除|回收|舊機/],["保固",/保固/]];
+function findSpecs(L){const out=[],seen=new Set();
+  for(const l of L){if(l.length<6||l.length>160)continue;const c=SPEC_CATS.find(([,re])=>re.test(l));if(!c)continue;
+    if(/評分|評選|評審|配分|押標金|投標須知|權重/.test(l))continue;
+    const key=l.slice(0,28);if(seen.has(key))continue;seen.add(key);out.push({item:c[0],req:l.replace(/ \| /g,"；"),offer:"",verdict:"符合"});if(out.length>=24)break;}
+  return out;}
+function findReqs(L){const out=[],seen=new Set(),sents=L.join("\n").split(/[。；\n]/).map(s=>s.trim().replace(/ \| /g,"："));
+  for(let s of sents){s=s.replace(/^[|｜\s]+/,"");if(s.length<10||s.length>150)continue;if(!/(應|須|不得|必須|需於|需在)/.test(s.replace(/部份|必須維修/g,"")))continue;if(/^因|緣由|公務員|評比|諮詢|業者僅能|始得為|以利評審|視同|評審|評分|委員|協商|探詢|[：:]\s*\d{1,2}$/.test(s))continue;
+    if(/押標金|開標|資格審查|聲明書|切結書|領標|退還|疑義|異議|申訴|招標文件|投標文件|保證金|採購法|廠商不得參加|評審委員|評選委員|序位|抽籤|議價|簡報|答詢|份數|裝訂|頁數|送達|截止/.test(s))continue;
+    const key=s.slice(0,24);if(seen.has(key))continue;seen.add(key);out.push({text:s,done:false,how:""});if(out.length>=40)break;}
+  return out;}
+function findRules(L){const out=[],seen=new Set();
+  for(const l0 of L){const l=l0;if(!/(份|頁|A4|A3|裝訂|字體|字級|簡報|答詢|詢答|出席|進場|自備|送達|截止|封套|用印|騎縫|授權)/.test(l0.replace(/部份|部分/g,"")))continue;if(l.length<8||l.length>160)continue;if(/^因|緣由/.test(l))continue;
+    if(!/(份|頁|A4|A3|裝訂|字體|字級|簡報|答詢|詢答|出席|進場|自備|送達|截止|封套|用印|騎縫|授權)/.test(l))continue;
+    if(!/(應|須|請|為|不得|以|限)/.test(l))continue;
+    const key=l.slice(0,22);if(seen.has(key))continue;seen.add(key);out.push(l.replace(/ \| /g,"："));if(out.length>=18)break;}
+  return out;}
+function extractAll(text){
+  const T=text.replace(/\r/g,"").replace(/[ \t　]+/g," "),L=T.split("\n").map(s=>s.trim()).filter(Boolean),F=[];
+  const add=(key,label,value,src)=>{if(value!==undefined&&value!==null&&String(value).trim()!=="")F.push({key,label,value:String(value).trim(),src:String(src||"").slice(0,90),on:true});};
+  const m=re=>T.match(re);let x;
+  if((x=m(/(?:標案名稱|採購標的名稱|採購名稱|案\s*名)\s*[：:]\s*([^\n|]{4,80})/)))add("caseName","案名",x[1].replace(/[「」]/g,""),x[0]);
+  if((x=m(/(?:標案案號|採購案號|案\s*號)\s*[：:]\s*([A-Za-z0-9\-－_（）()\.]{3,30})/)))add("caseNo","案號",x[1],x[0]);
+  if((x=m(/(?:機關名稱|招標機關|採購機關)\s*[：:]\s*([^\n|\s]{3,40})/))||(x=m(/(?:^|\n)\s*機關\s*[：:]\s*([^\n|\s]{3,40})/)))add("org","機關全銜",x[1],x[0]);
+  else{const h=L.slice(0,8).find(l=>/^.{0,14}(大學|學院|高級中學|國民中學|國民小學|高中|國中|國小|公所|政府|局|處|署|中心|醫院)$/.test(l));if(h)add("org","機關全銜",h,h);}
+  if((x=m(/(?:預算金額|採購金額|預算|上限金額|合約金額上限|契約金額上限|金額上限|上限為)[^\n\d]{0,12}?(?:新臺幣|新台幣|NT\$)?\s*([\d,]+(?:\.\d+)?)\s*(萬)?\s*元/))){let v=num(x[1]);if(x[2])v*=10000;add("budget","預算／上限（元）",Math.round(v),x[0]);}
+  if((x=m(/履約期限[^\n]{0,120}/))){add("deadlineText","履約期限",x[0].replace(/^履約期限\s*[：:為]?\s*/,"").replace(/[，,。].*$/,s=>s.length>60?"":s),x[0]);const dd=x[0].match(/(\d{1,4})\s*(?:個)?(日曆天|工作天|天)/);if(dd)add("deadline","履約天數",dd[1],x[0]);}
+  if((x=m(/(?:應於|請於|於)\s*\d{2,3}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日[^\n]{0,40}?(?:以前|前)[^\n]{0,40}?(?:送達|郵遞|寄達)[^\n]{0,40}/))||(x=m(/(?:截止投標|截止收件|收件截止|投標截止)(?:時間|日期)?\s*[：:][^\n]{4,60}/)))add("dueText","投標截止",x[0],x[0]);
+  if((x=m(/(?:評選|評審|簡報)(?:會議)?(?:日期|時間)?[^\n]{0,24}?(\d{2,3})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/)))add("date","評選／簡報日期",rocIso(x[1],x[2],x[3]),x[0]);
+  else if((x=m(/(\d{2,3})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日[^\n]{0,40}?(?:資格審查|開標)/))){add("date","評選／簡報日期（推估：資格審查日，請確認）",rocIso(x[1],x[2],x[3]),x[0]);F[F.length-1].on=false;}
+  if((x=m(/(?:一式|共|計)\s*([0-9一二三四五六七八九十]+)\s*份/)))add("copies","份數",zhNum(x[1]),x[0]);
+  if((x=m(/(?:總頁數|頁數)[^\n]{0,24}?(\d{1,3})\s*頁/))||(x=m(/(\d{1,3})\s*頁\s*(?:以內|內|為限)/)))add("pageLimit","頁數上限",x[1],x[0]);
+  if((x=m(/簡報(?:時間)?[^\n]{0,12}?(\d{1,2})\s*分鐘/)))add("talkMin","簡報（分鐘）",x[1],x[0]);
+  if((x=m(/(?:答詢|詢答)(?:時間)?[^\n]{0,12}?(\d{1,2})\s*分鐘/)))add("qaMin","答詢（分鐘）",x[1],x[0]);
+  if((x=m(/(?:出席|進場|列席)[^\n]{0,24}?(?:不得超過|以|至多|最多)\s*(\d{1,2})\s*人/)))add("people","出席人數上限",x[1],x[0]);
+  if((x=m(/(準用最有利標|取最有利標精神|最有利標之精神|最有利標|評分及格最低標|最低標)/)))add("method","決標方式",x[1],x[0]);
+  if((x=m(/保固(?:期|期間|期限)?[^\n]{0,10}?(\d{1,2})\s*年/)))add("warranty","保固年限",x[1],x[0]);
+  if((x=m(/\b(A4|A3)\b/)))add("paper","紙張",x[1],x[0]);
+  return {fields:F,rubric:findRubric(L),specs:findSpecs(L),reqs:findReqs(L),rules:findRules(L),useRubric:true,useSpecs:true,useReqs:true,useRules:true};}
+
+/* ---------- 給 Claude 的指令 ---------- */
+function aiPrompt(){return `你是台灣政府採購的投標顧問。以下是一個冷氣財物採購（含安裝）標案的招標文件文字。請只輸出一個 JSON 物件，不要任何說明文字，格式如下：
+{"info":{"org":"機關全銜","caseNo":"案號","caseName":"案名（照公告逐字）","date":"評選或簡報日期 YYYY-MM-DD（西元）","budget":"預算或契約上限金額（元，只寫數字）","deadline":"履約天數（只寫數字，沒有就空白）","deadlineText":"履約期限原文","dueText":"投標截止時間與送達地點","copies":"份數","pageLimit":"頁數上限","talkMin":"簡報分鐘","qaMin":"答詢分鐘","people":"出席人數上限","method":"決標方式","warranty":"保固年限（數字）","paper":"紙張規格"},
+"rubric":[{"name":"評選項目（含子項說明，照原文）","pts":配分數字}],
+"specs":[{"item":"規格項目","req":"規範要求原文"}],
+"reqs":[{"text":"需求規範中『應、須、不得』的工作要求原文（一條一句）"}],
+"rules":["格式、送件、簡報現場的規定，一條一句"]}
+規則：找不到的欄位填空字串；rubric 的配分合計應為 100；不要自己編造文件裡沒有的內容。
+----- 招標文件 -----
+${(C.docText||"").slice(0,150000)}`;}
+function fromAI(raw){const s=raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1);const j=JSON.parse(s);const F=[];
+  const LBL={org:"機關全銜",caseNo:"案號",caseName:"案名",date:"評選／簡報日期",budget:"預算／上限（元）",deadline:"履約天數",deadlineText:"履約期限",dueText:"投標截止",copies:"份數",pageLimit:"頁數上限",talkMin:"簡報（分鐘）",qaMin:"答詢（分鐘）",people:"出席人數上限",method:"決標方式",warranty:"保固年限",paper:"紙張"};
+  for(const [k,v] of Object.entries(j.info||{}))if(LBL[k]&&String(v??"").trim())F.push({key:k,label:LBL[k],value:String(v).replace(/,/g,k==="budget"?"":","),src:"Claude 整理",on:true});
+  return {fields:F,rubric:(j.rubric||[]).map(r=>({name:String(r.name||""),pts:num(r.pts),ch:guessChapter(String(r.name||"")),pg:""})),
+    specs:(j.specs||[]).map(r=>({item:String(r.item||""),req:String(r.req||""),offer:"",verdict:"符合"})),
+    reqs:(j.reqs||[]).map(r=>({text:String(r.text||r||""),done:false,how:""})),rules:(j.rules||[]).map(String),
+    useRubric:true,useSpecs:true,useReqs:true,useRules:true,ai:true};}
+function applyExtract(){const ex=C.extract;if(!ex)return;
+  for(const f of ex.fields)if(f.on){if(f.key in C.info)C.info[f.key]=f.value;}
+  if(ex.useRubric&&ex.rubric.length)C.rubric=ex.rubric.map(r=>({...r}));
+  if(ex.useSpecs&&ex.specs.length)C.specs=ex.specs.map(r=>({...r}));
+  if(ex.useReqs&&ex.reqs.length)C.reqs=ex.reqs.map(r=>({...r}));
+  if(ex.useRules&&ex.rules.length)C.rules=[...ex.rules];
+  C.example=false;save();}
+
+/* ---------- 委員視角 ---------- */
+const EV={
+  spec:["規格對照表",()=>C.specs.some(s=>s.offer)?1:0],
+  label:["節能／環保標章、驗證登錄",()=>C.checks.label?1:.5],
+  req:["需求符合對照表",()=>C.reqs.some(r=>r.done)?1:0],
+  site:["現場實景施工示意圖",()=>C.sites.some(s=>s.img&&s.ann.length)?1:0],
+  sched:["期程表與甘特圖",()=>C.sched.filter(r=>r.a).length>1?1:0],
+  qm:["品質管理（施工前中後檢查）",()=>1],
+  warranty:["保固與到場時效承諾",()=>C.info.warranty?1:0],
+  net:["服務據點與報修流程",()=>.5],
+  perf:["近三年同類實績",()=>.5],
+  staff:["組織與人員證照",()=>C.checks.cert?1:.5],
+  fin:["財務商譽、履約爭議說明",()=>.5],
+  price:["蓋章版報價單",()=>(C.quoteMode==="upload"?C.quoteImgs.length:C.quote.length)?1:0],
+  unit:["「一式」與單價說明",()=>C.lumps.length?(C.lumps.every(l=>l.note)?1:0):.5],
+  fb:["具體可做到的創意回饋",()=>C.feedback.length?1:0],
+  talk:["簡報時間分配與答詢題庫",()=>1],
+};
+const TIPS={
+  spec:"把規範逐條列成對照表，標出「優於」的項目與數字（例：一級能效、CSPF 5.37）。",
+  req:"需求規範逐條回應：做什麼、怎麼做、誰做、何時完成。",
+  warranty:"承諾寫成可查核的數字：幾年保固、幾日內到場、誰是窗口。",
+  perf:"只放近三年、同類型（學校冷氣）的實績，寫出金額與台數。",
+  staff:"列出本案負責人與技師的證照，人數對得上施工期程。",
+  fin:"直接寫明無拒絕往來紀錄、無履約爭議；有的話如實說明處理情形。",
+  price:"蓋章版報價單＋「一式」項目寫清楚內容；總價不可超過預算。",
+  qm:"用表格寫施工前、中、後的自主檢查與驗收標準。",
+  sched:"甘特圖里程碑對齊契約期限，寫明配合學校作息施工。",
+  site:"放現場實景照片，標出管線路徑與洗孔位置，證明已實地會勘。",
+  fb:"回饋要具體、量化、做得到（例：三年內免費清洗一次，市價每台 2,000 元）。",
+  talk:"依評選項目順序講，每項只講一到兩個最能拉開差距的重點。",
+};
+function evKeys(n){const k=[];
+  if(/設備|規格|功能|特色|等級|核符|優規/.test(n))k.push("spec","label","req");
+  if(/保固|維護|維修|因應/.test(n))k.push("warranty","net");
+  if(/實績|績效|經驗/.test(n))k.push("perf");
+  if(/組織|人員|專業|履約能力/.test(n))k.push("staff","perf");
+  if(/財務|商譽|爭議|訴訟/.test(n))k.push("fin");
+  if(/價格|報價|價金|經費|單價|合理/.test(n))k.push("price","unit");
+  if(/品質|品管|進度|時程|期程|交付/.test(n))k.push("qm","sched");
+  if(/施工|安裝|工法|瞭解|了解|材料/.test(n))k.push("site","req");
+  if(/創新|創意|回饋|助益|加值/.test(n))k.push("fb");
+  if(/簡報|詢答|答詢/.test(n))k.push("talk");
+  if(!k.length)k.push("req");return [...new Set(k)];}
+function pageBudget(){const lim=num(C.info.pageLimit);const written=C.rubric.filter(r=>!/簡報|詢答|答詢/.test(r.name)).reduce((a,r)=>a+num(r.pts),0)||1;
+  return C.rubric.map(r=>/簡報|詢答|答詢/.test(r.name)?"另準備簡報":num(r.pts)?(lim?Math.max(1,Math.round(lim*num(r.pts)/written))+" 頁":Math.round(num(r.pts)/written*100)+"% 篇幅"):"併上一項");}
+function coverage(){let have=0,all=0;C.rubric.forEach(r=>evKeys(r.name).forEach(k=>{all++;have+=EV[k][1]()>=1?1:0;}));return {have,all};}
+
+/* ---------- 承諾、簡報、答詢 ---------- */
+function promises(){const i=C.info,P=[];
+  if(i.warranty)P.push(["保固",`驗收合格日起 ${i.warranty} 年`,"服務承諾"]);
+  P.push(["到場時效","接獲報修後 3 個工作天內到場檢修","服務承諾、報修流程"]);
+  P.push(["報修窗口","冠成專線 04-7356650／免費諮詢 0800-636688","服務承諾"]);
+  const s=C.sched.filter(r=>r.a);if(s.length>1){const e=s[s.length-1];P.push(["完成時間",`${roc(e.b||e.a)}前完成「${e.t}」`,"履約期程"]);}
+  if(i.deadlineText||num(i.deadline))P.push(["履約期限",i.deadlineText||`決標次日起 ${i.deadline} 日曆天內`,"履約期程"]);
+  P.push(["施工時段","配合學校作息，於下課時間或假日施工","期程、施工示意"]);
+  C.feedback.forEach(f=>P.push(["創意回饋",f.title+(f.desc?"："+f.desc:""),"創意回饋"]));
+  const t=quoteTotals().total;if(t)P.push(["報價總價",`NT$ ${money(t)}（含稅）`,"詳細價目表"]);
+  return P;}
+function talkPlan(){const total=num(C.info.talkMin)||15,rows=C.rubric.filter(r=>num(r.pts)>0&&!/簡報|詢答|答詢/.test(r.name)),sum=rows.reduce((a,r)=>a+num(r.pts),0)||1,body=Math.max(1,total-2);
+  return [["開場：本案理解與三大重點",1],...rows.map(r=>[r.name,Math.max(.5,Math.round(body*num(r.pts)/sum*2)/2)]),["結語：承諾與加值",1]];}
+function qaBank(){const Q=[["報價為什麼是這個金額？「一式」包含哪些？","詳細價目表、一式說明"],["施工會不會影響上課？怎麼安排？","期程、施工時段"],["電力負載夠嗎？需要改配電嗎？","配電安裝示意"],["故障時多久到場？誰負責？","服務承諾、報修流程"],["舊機怎麼拆除、回收？","施工說明"],["做過哪些學校？和本案有什麼不同？","工程實績"],["期程來得及嗎？設備何時到貨？","甘特圖"],["室外機放哪裡？噪音、散熱怎麼處理？","現場施工示意"],["保固範圍包含哪些？耗材算不算？","服務承諾"],["指定機型缺貨時怎麼處理？","規格對照、品牌資料"]];
+  if(C.specs.some(s=>s.verdict==="優於"))Q.unshift(["規格優於需求的部分，對學校有什麼實際好處？","規格對照表"]);return Q;}
+function prepText(){const i=C.info,L=[`【簡報與答詢準備單】${i.org} ${i.caseName}`,`評選日期：${roc(i.date)||"未填"}　簡報 ${i.talkMin||"?"} 分鐘、答詢 ${i.qaMin||"?"} 分鐘　出席上限 ${i.people||"?"} 人`,"","一、簡報時間分配（依配分）"];
+  talkPlan().forEach(([n,m])=>L.push(`- ${n}：${m} 分鐘`));
+  L.push("","二、答詢題庫（每題 30～60 秒，先講結論，再指出企劃書頁碼）");qaBank().forEach(([q,w],k)=>L.push(`${k+1}. ${q}　→ 參考：${w}`));
+  L.push("","三、本案承諾（口頭不可加碼，只能說明書面已寫的內容）");promises().forEach(([a,b])=>L.push(`- ${a}：${b}`));
+  if(C.rules.length){L.push("","四、招標文件規定");C.rules.forEach(r=>L.push("- "+r));}
+  L.push("","五、現場準備","- 簡報檔另存 PDF，並備份隨身碟","- 攜帶與送件版本完全相同的企劃書","- 攜帶授權書與出席人員證明（若須知要求）","- 提早到場測試設備，演練計時");
+  return L.join("\n");}
+
+/* ---------- 畫面 ---------- */
+const evChip=k=>{const v=EV[k][1]();return `<span class="chip" style="cursor:default;${v>=1?"background:var(--ok-soft);color:var(--ok);border-color:transparent":v>0?"background:var(--brand-soft);border-color:transparent":"background:var(--bad-soft);color:var(--bad);border-color:transparent"}">${v>=1?"✓":v>0?"△":"✗"} ${EV[k][0]}</span>`;};
+VIEWS.docs=()=>{const ex=C.extract;
+  return `<h1>丟招標文件</h1><p class="lead">把招標公告、投標須知、評選須知、需求規範（PDF 或 Word）一次拖進來。網頁會在你的電腦上讀文字，自動找出案件資料、評選項目、規格需求和「應／須／不得」條文；檔案不會上傳到任何地方。</p>
+  <label class="drop" id="docDrop" style="border:2px dashed var(--line);border-radius:12px;cursor:pointer;background:var(--bg)">
+    <b style="font-size:18px;color:var(--ink)">把檔案拖到這裡，或點一下選擇</b><span>PDF、Word（.docx）、TXT，可以一次多個</span>
+    <input type="file" id="docFiles" multiple accept=".pdf,.docx,.odt,.txt,.md" hidden></label>
+  <span id="docBusy" style="color:var(--muted)"></span>
+  ${C.docs.length?`<div class="row"><span style="color:var(--muted)">已讀取：</span>${C.docs.map(d=>`<span class="chip" style="cursor:default">${esc(d.name)}（${d.chars.toLocaleString()} 字）</span>`).join("")}<button class="btn small" id="docClear">清除文件</button></div>`:""}
+  ${ex?extractPanel(ex):""}
+  ${C.docText?`<div class="panel"><b>抓得不夠準？交給 Claude 精準整理</b>
+    <span style="color:var(--muted)">1. 按「複製指令」　2. 到 claude.ai 開新對話貼上送出　3. 把 Claude 回的內容整段貼回下面，按「套用 Claude 的結果」</span>
+    <div class="row"><button class="btn primary" id="aiCopy">複製指令（含文件文字）</button></div>
+    <textarea id="aiPaste" placeholder="把 Claude 回覆的 JSON 貼在這裡"></textarea>
+    <div class="row"><button class="btn" id="aiApply">套用 Claude 的結果</button></div></div>`:""}
+  <div class="msg tip">沒有電子檔也沒關係：直接到「基本資料」「評選項目」手動填寫。</div>`;};
+function extractPanel(ex){
+  return `<div class="panel"><b>自動找到的內容${ex.ai?"（Claude 整理）":""}</b><span style="color:var(--muted)">勾選要套用的項目，對照「原文」確認無誤後按下方按鈕。</span>
+  ${ex.fields.length?`<div class="tablewrap"><table><thead><tr><th style="width:44px">套用</th><th style="width:130px">項目</th><th>找到的內容</th><th>原文</th></tr></thead><tbody>
+   ${ex.fields.map((f,k)=>`<tr><td><input type="checkbox" id="ex-f-${k}" data-exf="${k}" ${f.on?"checked":""} aria-label="套用${esc(f.label)}"></td><td>${esc(f.label)}</td><td><b>${esc(f.value)}</b>${C.info[f.key]&&String(C.info[f.key])!==f.value?`<br><small style="color:var(--muted)">目前：${esc(C.info[f.key])}</small>`:""}</td><td style="color:var(--muted);font-size:14px">${esc(f.src)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="msg tip">沒有找到案件基本資料，可改用下方「交給 Claude 精準整理」。</div>`}
+  <label class="row"><input type="checkbox" data-exuse="useRubric" ${ex.useRubric?"checked":""} style="width:18px"> <b>評選項目 ${ex.rubric.length} 項</b>${ex.rubric.length?`（合計 ${ex.rubric.reduce((a,r)=>a+num(r.pts),0)} 分）：${esc(ex.rubric.map(r=>r.name+" "+r.pts).join("、").slice(0,160))}`:"：沒有找到配分合計 100 的表格，請手動填"}</label>
+  <label class="row"><input type="checkbox" data-exuse="useSpecs" ${ex.useSpecs?"checked":""} style="width:18px"> <b>規格需求 ${ex.specs.length} 條</b>（放進「規範對照」，再填本案提供的規格）</label>
+  <label class="row"><input type="checkbox" data-exuse="useReqs" ${ex.useReqs?"checked":""} style="width:18px"> <b>「應／須／不得」條文 ${ex.reqs.length} 條</b>（做成需求符合對照表）</label>
+  <label class="row"><input type="checkbox" data-exuse="useRules" ${ex.useRules?"checked":""} style="width:18px"> <b>格式與現場規定 ${ex.rules.length} 條</b>（放進交件檢查）</label>
+  <div class="row"><button class="btn primary" id="exApply">套用勾選的結果</button></div></div>`;}
+VIEWS.map=()=>{const pb=pageBudget(),cv=coverage(),top=[...C.rubric].sort((a,b)=>num(b.pts)-num(a.pts))[0];
+  return `<h1>委員視角評分地圖</h1><p class="lead">委員拿著評分表逐項找內容。這裡依配分算出每一項該放多少篇幅、委員會找哪些證據，缺的直接標紅。</p>
+  ${C.rubric.length?`<div class="grid">
+    <div class="panel"><span style="color:var(--muted)">配分最高</span><b style="font-size:20px">${esc(top.name)}</b><span>${top.pts} 分：篇幅最多、簡報最先講</span></div>
+    <div class="panel"><span style="color:var(--muted)">證據準備度</span><b style="font-size:28px">${cv.have} / ${cv.all}</b><span>✓ 已備齊　△ 範本固定頁（記得更新）　✗ 還沒有</span></div>
+    <div class="panel"><span style="color:var(--muted)">頁數上限</span><b style="font-size:28px">${C.info.pageLimit?esc(C.info.pageLimit)+" 頁":"未填"}</b><span>${C.info.pageLimit?"依配分換算各項頁數":"到「基本資料」填頁數上限，就會換算成頁數"}</span></div></div>
+  ${C.rubric.map((r,k)=>{const ks=evKeys(r.name),w=Math.min(100,num(r.pts)*2.2);return `<div class="panel" style="gap:8px">
+    <div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(r.name)}</b><span class="chip" style="cursor:default;background:var(--ink);color:var(--panel);border-color:var(--ink)">${r.pts||"—"} 分｜建議 ${pb[k]}</span></div>
+    <div style="height:6px;background:var(--soft);border-radius:4px"><div style="height:6px;width:${w}%;background:var(--brand);border-radius:4px"></div></div>
+    <div class="row" style="gap:6px">${ks.map(evChip).join("")}</div>
+    <span style="color:var(--muted);font-size:15px">寫到超越需求：${TIPS[ks.find(x=>TIPS[x])]||TIPS.req}</span>
+    <span style="font-size:14px;color:var(--muted)">放在：${esc(r.ch||guessChapter(r.name))}</span></div>`;}).join("")}`
+  :`<div class="msg bad">還沒有評選項目：先到「丟招標文件」自動抓，或到「評選項目」手動填。</div>`}`;};
+VIEWS.specs=()=>{const done=C.reqs.filter(r=>r.done).length;
+  return `<h1>規範對照</h1><p class="lead">委員最常拿需求規範逐條核對。上面是規格對照表（標出「優於」最能加分），下面是「應／須／不得」條文的回應；勾選的條文會做成「需求符合對照表」。</p>
+  <div class="panel"><b>規格對照表</b>
+    <label class="f" style="max-width:360px"><span>投標機型</span><input id="f-model" data-root="model" value="${esc(C.model)}" placeholder="例：HI-JT80TSH"></label>
+    <div class="tablewrap"><table style="min-width:820px"><thead><tr><th style="width:120px">項目</th><th>招標規範需求</th><th>本案提供</th><th style="width:110px">判定</th><th style="width:36px"></th></tr></thead><tbody>
+    ${C.specs.map((s,k)=>`<tr><td><input id="sp-i-${k}" data-arr="specs" data-i="${k}" data-k="item" value="${esc(s.item)}" aria-label="項目"></td>
+      <td><input id="sp-r-${k}" data-arr="specs" data-i="${k}" data-k="req" value="${esc(s.req)}" aria-label="規範需求"></td>
+      <td><input id="sp-o-${k}" data-arr="specs" data-i="${k}" data-k="offer" value="${esc(s.offer)}" placeholder="照原廠型錄數值" aria-label="本案提供"${s.offer?"":' style="border-color:var(--bad)"'}></td>
+      <td><select id="sp-v-${k}" data-arr="specs" data-i="${k}" data-k="verdict" aria-label="判定">${["符合","優於","不符合"].map(v=>`<option${v===s.verdict?" selected":""}>${v}</option>`).join("")}</select></td>
+      <td><button class="x" data-del="specs" data-i="${k}" aria-label="刪除">×</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="row"><button class="btn" data-add="specs">＋ 新增一項</button></div></div>
+  <div class="panel"><b>需求條文回應（已回應 ${done} / ${C.reqs.length}）</b>
+    <span style="color:var(--muted)">勾選企劃書有回應的條文，寫一句「本案做法」；勾選的才會放進需求符合對照表。</span>
+    ${C.reqs.map((r,k)=>`<div style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:8px">
+      <input type="checkbox" id="rq-d-${k}" data-reqdone="${k}" ${r.done?"checked":""} style="width:18px;height:18px;margin-top:3px" aria-label="已回應">
+      <div style="display:flex;flex-direction:column;gap:6px">${r.manual?`<input id="rq-t-${k}" data-arr="reqs" data-i="${k}" data-k="text" value="${esc(r.text)}" placeholder="需求條文（照規範原文）" aria-label="需求條文">`:`<span>${esc(r.text)}</span>`}
+      <input id="rq-h-${k}" data-arr="reqs" data-i="${k}" data-k="how" value="${esc(r.how)}" placeholder="本案做法（一句話，例：派 2 組技師，配合下課時間施工）" aria-label="本案做法"></div></div>`).join("")||`<div class="msg tip">還沒有條文：到「丟招標文件」讀取需求規範，或按下方新增。</div>`}
+    <div class="row"><button class="btn" data-add="reqs">＋ 新增一條</button></div></div>
+  ${stepMsgs("specs")}`;};
+
+const _issues0=issues;
+issues=function(){const I=_issues0(),push=(step,level,text)=>I.push({step,level,text});
+  if(!C.docs.length&&!C.rubric.length)push("docs","warn","還沒丟招標文件（也可以直接手動填）");
+  if(!String(C.info.pageLimit).trim())push("info","warn","未填頁數上限（委員視角用它換算各項頁數）");
+  if(!C.specs.length)push("specs","warn","沒有規格對照表：設備規格常是配分最高的項目");
+  C.specs.forEach((x,k)=>{if(x.verdict==="不符合")push("specs","bad",`規格「${x.item||k+1}」判定為不符合，投標前要處理`);});
+  const no=C.specs.filter(x=>!String(x.offer).trim()).length;if(no)push("specs","warn",`${no} 項規格還沒填「本案提供」`);
+  if(C.reqs.length&&!C.reqs.some(r=>r.done))push("specs","warn",`需求條文 ${C.reqs.length} 條，還沒勾選回應`);
+  if((JSON.stringify(C.specs)+JSON.stringify(C.reqs)).includes("【範例】"))push("specs","bad","規範對照還有【範例】資料");
+  if(C.rubric.length){const cv=coverage();if(cv.have<cv.all)push("map","warn",`委員會找的證據還缺 ${cv.all-cv.have} 項（△ 為範本固定頁，記得更新）`);}
+  return I;};
+const _check0=VIEWS.check;
+VIEWS.check=()=>{const tp=talkPlan();return _check0()+`
+  <div class="panel"><b>簡報時間分配（簡報 ${esc(C.info.talkMin||15)} 分鐘，依配分換算）</b>
+    <div class="tablewrap"><table><tbody>${tp.map(([n,m])=>`<tr><td>${esc(n)}</td><td class="num">${m} 分</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="panel"><b>答詢題庫</b><ol style="margin:0;padding-left:1.4em">${qaBank().map(([q,w])=>`<li>${esc(q)}<span style="color:var(--muted)">　→ ${esc(w)}</span></li>`).join("")}</ol></div>
+  ${C.rules.length?`<div class="panel"><b>招標文件的格式與現場規定（逐條確認）</b><ul class="cl">${C.rules.map((r,k)=>`<li><label><input type="checkbox" id="ck-rule-${k}" data-check="rule${k}" ${C.checks["rule"+k]?"checked":""}><span>${esc(r)}</span></label></li>`).join("")}</ul></div>`:""}
+  <div class="row"><button class="btn" id="prepDl">下載簡報與答詢準備單</button><button class="btn" id="bookDl">下載整本產生用資料包</button></div>`;};
+
+/* ---------- v2 events ---------- */
+async function readDocs(files){const busy=$("docBusy");
+  for(const f of files){try{busy.textContent="讀取中："+f.name;const t=await fileToText(f);
+      C.docs=C.docs.filter(d=>d.name!==f.name).concat({name:f.name,chars:t.length});C.docText=(C.docText?C.docText+"\n\n":"")+`===== ${f.name} =====\n`+t;}
+    catch(err){alertMsg(f.name+"："+(err&&err.message||"讀不到"));}}
+  busy.textContent="";if(C.docText){C.extract=extractAll(C.docText);}save();render();}
+document.addEventListener("change",async e=>{const t=e.target,d=t.dataset;
+  if(t.id==="docFiles"&&t.files.length){await readDocs([...t.files]);t.value="";return;}
+  if(d.exf!==undefined&&C.extract){C.extract.fields[+d.exf].on=t.checked;save();return;}
+  if(d.exuse&&C.extract){C.extract[d.exuse]=t.checked;save();return;}
+  if(d.reqdone!==undefined){C.reqs[+d.reqdone].done=t.checked;save();render();return;}});
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest("#docDrop")){e.preventDefault();}});
+document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("#docDrop");if(!z)return;e.preventDefault();if(e.dataTransfer.files.length)readDocs([...e.dataTransfer.files]);});
+document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.id==="docClear"){C.docs=[];C.docText="";C.extract=null;save();render();}
+  if(t.id==="exApply"){applyExtract();alertMsg("已套用，接著看「委員視角」",true);go("map");}
+  if(t.id==="aiCopy"){const txt=aiPrompt();try{await navigator.clipboard.writeText(txt);alertMsg("已複製，到 claude.ai 開新對話貼上",true);}
+    catch(err){const ta=$("aiPaste");ta.value=txt;ta.select();alertMsg("請按 Ctrl+C 複製下方文字，再清空貼回結果");}}
+  if(t.id==="aiApply"){try{C.extract=fromAI($("aiPaste").value);save();render();alertMsg("已讀入 Claude 的結果，確認後按「套用勾選的結果」",true);}catch(err){alertMsg("貼上的內容不是完整的 JSON，請把 Claude 的回覆整段貼上");}}
+  if(t.id==="prepDl"){offer(`簡報準備單_${(C.info.org||"案件").replace(/[\\/:*?"<>|【】]/g,"")}.txt`,new Blob([prepText()],{type:"text/plain;charset=utf-8"}));}
+  if(t.id==="bookDl"){offer(`整本資料包_${(C.info.caseNo||C.info.org||"案件").replace(/[\\/:*?"<>|【】]/g,"")}.json`,JSON.stringify(C));}});
+
 function render(){$("main").innerHTML=`<section class="step" aria-labelledby="h-${cur}">${VIEWS[cur]().replace("<h1>",`<h1 id="h-${cur}">`)}</section>`;renderSum();}
 function go(k){cur=k;tool.draft=null;try{localStorage.setItem("kc-case-step",k);}catch(e){}render();scrollTo({top:0});}
 document.addEventListener("click",async e=>{const t=e.target.closest("button,[data-step]");if(!t)return;const d=t.dataset;
   if(d.step){go(d.step);return;}
-  if(d.add){const row={rubric:{name:"",pts:"",ch:CHAPTERS[0],pg:""},sched:{t:"",a:"",b:""},quote:{name:"",spec:"",qty:"",unit:"台",price:"",note:""},feedback:{title:"",desc:""},lumps:{name:"",note:""}}[d.add];C[d.add].push(row);save();render();return;}
+  if(d.add){const row={rubric:{name:"",pts:"",ch:CHAPTERS[0],pg:""},sched:{t:"",a:"",b:""},quote:{name:"",spec:"",qty:"",unit:"台",price:"",note:""},feedback:{title:"",desc:""},lumps:{name:"",note:""},specs:{item:"",req:"",offer:"",verdict:"符合"},reqs:{text:"",done:true,how:"",manual:true}}[d.add];C[d.add].push(row);save();render();return;}
   if(d.del){C[d.del].splice(+d.i,1);save();render();return;}
   if(d.preset){C.rubric=RUBRIC_PRESETS[d.preset].map(([name,pts,ch])=>({name,pts,ch,pg:""}));save();render();return;}
   if(d.brand){C.brand=d.brand;save();render();return;}
@@ -406,7 +710,7 @@ document.addEventListener("input",e=>{const t=e.target,d=t.dataset;
   if(d.customlabel!==undefined){tool.custom=t.value;}
 });
 document.addEventListener("change",async e=>{const t=e.target,d=t.dataset;
-  if(d.arr&&(d.arr==="rubric"||d.arr==="quote"&&d.k==="unit"||d.arr==="sched"||d.arr==="sites"&&d.k==="place"||d.arr==="lumps")||d.path||d.root)setTimeout(()=>{const fid=document.activeElement&&document.activeElement.id;render();if(fid&&$(fid))$(fid).focus();},0);
+  if(d.arr&&(d.arr==="rubric"||d.arr==="quote"&&d.k==="unit"||d.arr==="sched"||d.arr==="sites"&&d.k==="place"||d.arr==="lumps"||d.arr==="specs")||d.path||d.root)setTimeout(()=>{const fid=document.activeElement&&document.activeElement.id;render();if(fid&&$(fid))$(fid).focus();},0);
   if(d.check){C.checks[d.check]=t.checked;save();return;}
   if(t.id==="quoteFile"&&t.files.length){const busy=$("quoteBusy");try{for(const f of t.files){busy.textContent="處理中："+f.name;
       if(/pdf$/i.test(f.name)||f.type==="application/pdf")C.quoteImgs.push(...await pdfToImages(f,n=>busy.textContent=`處理中：${f.name} 第 ${n} 頁`));
@@ -468,6 +772,35 @@ function buildPptx(){
   rows.push([{text:"合計",options:{bold:true,fill:{color:C_TINT}}},{text:String(C.rubric.reduce((a,r)=>a+num(r.pts),0)),options:{bold:true,align:"center",fill:{color:C_TINT}}},{text:"",options:{fill:{color:C_TINT}}},{text:"",options:{fill:{color:C_TINT}}}]);
   s.addTable(rows,{x:0.5,y:1.55,w:9,colW:[4.6,0.9,2.3,1.2],fontFace:FONT,fontSize:12,color:C_INK,valign:"middle",border:{type:"solid",pt:0.75,color:C_LINE},rowH:0.46,margin:0.08});
 
+  // 一頁看懂本案
+  {s=content("本案重點","一頁看懂本案");
+   const better=C.specs.filter(x=>x.verdict==="優於").length,sd=C.sched.filter(r=>r.a),lastS=sd[sd.length-1];
+   const days=sd.length>1?Math.round((new Date((lastS.b||lastS.a)+"T00:00")-new Date(sd[0].a+"T00:00"))/864e5)+1:0;
+   const tiles=[[C.specs.length?(better?`${better} 項`:"全數"):"—",C.specs.length?(better?"規格優於需求":"規格符合需求"):"規格對照",C.specs.length?`共對照 ${C.specs.length} 項規範`:"請補規格對照表"],
+     [i.warranty?`${i.warranty} 年`:"—","保固","主機與安裝工程一併保固"],["3 日內","到場檢修","接獲報修後 3 個工作天內"],
+     [days?`${days} 天`:"—","完成履約",days?`自${sd[0].t}起算`:"依契約期限"]];
+   tiles.forEach(([big,lab,sub],k)=>{const x=0.5+k*2.3;card(s,x,1.35,2.15,2.1,k===0?C_INK:C_TINT,{rectRadius:0.08});
+     T(s,lab,{x:x+0.2,y:1.5,w:1.8,h:0.3,fontSize:12,bold:true,color:k===0?C_AMB:C_SLATE});
+     T(s,big,{x:x+0.2,y:1.85,w:1.85,h:0.75,fontSize:30,bold:true,color:k===0?"FFFFFF":C_INK});
+     T(s,sub,{x:x+0.2,y:2.7,w:1.8,h:0.6,fontSize:10.5,color:k===0?"C9D1DA":C_SLATE});});
+   const pts=[],ns=C.sites.filter(x=>x.img).length,tq=quoteTotals().total;
+   pts.push(ns?`已到現場會勘 ${ns} 個施工點，附實景照片與管線、洗孔位置標示`:"施工前到現場會勘，確認室內外機位置、管線路徑與洗孔位置");
+   if(tq)pts.push(`報價 NT$ ${money(tq)}（含稅）${num(i.budget)?(tq<=num(i.budget)?"，未超過預算":"，【超過預算，請檢查】"):""}，「一式」項目內容逐項列明`);
+   pts.push("配合學校作息，於下課時間或假日施工，施工區域設警示並維持學生動線安全");
+   if(C.feedback.length)pts.push(`創意回饋 ${C.feedback.length} 項：${C.feedback.map(f=>f.title).join("、")}`);
+   T(s,`為什麼選擇${co.replace(/(股份)?有限公司/,"")}`,{x:0.5,y:3.75,w:9,h:0.35,fontSize:15,bold:true});
+   pts.slice(0,4).forEach((t,k)=>{const y=4.2+k*0.62;card(s,0.5,y,0.36,0.36,C_AMB,{rectRadius:0.5});
+     T(s,String(k+1),{x:0.5,y,w:0.36,h:0.36,fontSize:12,bold:true,color:"FFFFFF",align:"center",valign:"middle"});
+     T(s,t,{x:1.0,y:y-0.02,w:8.5,h:0.5,fontSize:13,valign:"middle",color:/【/.test(t)?C_RED:C_INK});});}
+  // 需求符合對照表
+  {const rq=C.reqs.filter(r=>r.done&&r.text);
+   for(let k=0;k<rq.length;k+=6){s=content("評選對照",k?"需求符合對照表（續）":"需求符合對照表");
+     T(s,"需求規範逐條對照本企劃書的做法",{x:0.5,y:1.1,w:9,h:0.3,fontSize:12,color:C_SLATE});
+     const rows=[[hd("項次"),hd("招標需求（原文）"),hd("本案做法"),hd("符合")]];
+     rq.slice(k,k+6).forEach((r,j)=>{const f={fill:{color:j%2?C_MIST:"FFFFFF"}};
+       rows.push([{text:String(k+j+1),options:Object.assign({align:"center"},f)},{text:r.text,options:Object.assign({fontSize:10},f)},{text:r.how||"依規範辦理",options:Object.assign({fontSize:10.5},f)},{text:"✓",options:Object.assign({align:"center",bold:true,color:"2F6B3A"},f)}]);});
+     s.addTable(rows,{x:0.5,y:1.5,w:9,colW:[0.55,4.3,3.45,0.7],fontFace:FONT,fontSize:11,color:C_INK,valign:"middle",border:{type:"solid",pt:0.75,color:C_LINE},margin:0.06});}}
+
   // schedule table
   s=content("03　履約期程規劃","履約期程規劃");
   const srows=[[hd("日期"),hd("工作項目")]];
@@ -492,6 +825,17 @@ function buildPptx(){
         const days=Math.round((it.b-it.a)/D)+1;T(s,`${days} 天`,{x:x2+0.06,y:y+rh*0.2,w:0.7,h:rh*0.6,fontSize:9,color:C_SLATE,valign:"middle"});}});
     T(s,"以週為格線；橫條旁為工作天數。",{x:0.5,y:1.12,w:9,h:0.28,fontSize:11,color:C_SLATE});}
 
+  // 品質管理
+  s=content("03　履約期程規劃","品質管理");
+  [["施工前",["現場會勘：確認室內外機位置、管線路徑、電源容量","材料進場檢驗：機型、銅管管徑、保溫材與型錄一致","施工說明：與學校確認施工時段與學生動線"]],
+   ["施工中",["自主檢查表：每台逐項檢查固定、配管、排水、洩漏","施工日誌與照片：記錄每日進度與施工前中後照片","安全管理：區域警示、高處作業防護、每日清潔"]],
+   ["完工後",["試運轉：冷房溫差、運轉電流、排水測試","教育訓練：遙控器操作與日常保養說明","驗收文件：自主檢查表、照片、保固書一併交付"]]].forEach(([h,items],k)=>{const x=0.5+k*3.05;
+    card(s,x,1.35,2.9,4.65,k===1?C_TINT:C_MIST,{rectRadius:0.06});card(s,x+0.25,1.6,0.9,0.4,C_INK,{rectRadius:0.3});
+    T(s,h,{x:x+0.25,y:1.6,w:0.9,h:0.4,fontSize:12,bold:true,color:"FFFFFF",align:"center",valign:"middle"});
+    items.forEach((t,j)=>{const [a,b]=t.split("：");T(s,[{text:a,options:{bold:true,fontSize:13,breakLine:true}},{text:b,options:{fontSize:11,color:C_SLATE}}],{x:x+0.25,y:2.25+j*1.2,w:2.45,h:1.1});});});
+  card(s,0.5,6.2,9,0.6,C_INK,{rectRadius:0.2});
+  T(s,"品管紀錄（自主檢查表、施工照片、試運轉紀錄）隨驗收文件一併交付學校",{x:0.75,y:6.2,w:8.5,h:0.6,fontSize:12,bold:true,color:"FFFFFF",valign:"middle"});
+
   // service promise
   s=content("04　保固及維修","服務承諾");
   [["保固",`${i.warranty} 年`,"主機與安裝工程一併保固，保固期內免費維修"],["單一報修窗口","04-7356650","冠成專線統一受理，免費諮詢 0800-636688"],["到府時效","3 個工作天內","接到報修後由專業技師到場檢修"]].forEach(([a,b,c],k)=>{const x=0.5+k*3.05;
@@ -500,6 +844,13 @@ function buildPptx(){
     T(s,a,{x:x+0.3,y:2.85,w:2.4,h:0.35,fontSize:13,bold:true,color:C_SLATE});T(s,b,{x:x+0.3,y:3.2,w:2.5,h:0.6,fontSize:24,bold:true});T(s,c,{x:x+0.3,y:3.95,w:2.35,h:0.9,fontSize:11.5,color:C_SLATE});});
   card(s,0.5,5.3,9,1.0,C_TINT,{rectRadius:0.15});
   T(s,"服務團隊 30–35 人，搭配原廠全省服務據點，報修、派工、完修回報全程由冠成追蹤。",{x:0.8,y:5.3,w:8.4,h:1.0,fontSize:13,valign:"middle"});
+
+  // 本案承諾一覽
+  s=content("04　保固及維修","本案承諾一覽");
+  T(s,"以下承諾得標後納入契約，均可查核",{x:0.5,y:1.1,w:9,h:0.3,fontSize:12,color:C_SLATE});
+  {const PR=promises(),rows=[[hd("承諾事項"),hd("內容"),hd("企劃書頁面")]];
+   PR.forEach((p,k)=>{const f={fill:{color:k%2?C_MIST:"FFFFFF"}};rows.push([{text:p[0],options:Object.assign({bold:true},f)},{text:p[1],options:f},{text:p[2],options:Object.assign({align:"center",color:C_SLATE},f)}]);});
+   s.addTable(rows,{x:0.5,y:1.5,w:9,colW:[1.7,5.3,2.0],fontFace:FONT,fontSize:PR.length>9?10.5:12,color:C_INK,valign:"middle",border:{type:"solid",pt:0.75,color:C_LINE},margin:0.08});}
 
   // site slides
   for(const st of C.sites){if(!st.img)continue;s=content("05　使用工料及安裝說明",`現場施工示意：${st.place}`);
@@ -552,6 +903,19 @@ function buildPptx(){
     if(lastPage)T(s,"※ 金額以蓋章之標價清單為準；單位為「式」之項目已列明工作內容。",{x:0.5,y:6.65,w:9,h:0.3,fontSize:10,color:C_SLATE});}
 
   }
+  // 規格對照表
+  {const sp=C.specs.filter(x=>x.req||x.offer);
+   for(let k=0;k<sp.length;k+=6){s=content("07　冷氣介紹",k?"規格對照表（續）":"規格對照表");
+     T(s,[{text:"招標規範需求逐項對照本案投標機型；"},{text:"優於",options:{bold:true,color:"2F6B3A"}},{text:"表示規格高於需求。"}],{x:0.5,y:1.1,w:9,h:0.3,fontSize:11,color:C_SLATE});
+     const rows=[[hd("項目"),hd("招標規範需求"),hd(`本案提供${C.model?"（"+C.model+"）":""}`),hd("判定")]];
+     sp.slice(k,k+6).forEach((r,j)=>{const f={fill:{color:j%2?C_MIST:"FFFFFF"}},v=r.verdict||"符合";
+       rows.push([{text:r.item,options:Object.assign({bold:true},f)},{text:r.req,options:Object.assign({fontSize:10.5},f)},{text:r.offer||"【待填】",options:Object.assign({fontSize:10.5,color:r.offer?C_INK:C_RED},f)},
+         {text:v,options:{align:"center",bold:true,color:v==="優於"?"2F6B3A":v==="不符合"?C_RED:C_INK,fill:{color:v==="優於"?"E5F1E6":(j%2?C_MIST:"FFFFFF")}}}]);});
+     s.addTable(rows,{x:0.5,y:1.5,w:9,colW:[1.4,3.6,3.1,0.9],fontFace:FONT,fontSize:11,color:C_INK,valign:"middle",border:{type:"solid",pt:0.75,color:C_LINE},margin:0.06});
+     if(!k){const b=sp.filter(x=>x.verdict==="優於").length;card(s,0.5,6.4,9,0.5,C_TINT,{rectRadius:0.3});
+       T(s,`共 ${sp.length} 項規格${sp.some(x=>x.verdict==="不符合")?"，有項目待處理":"全數符合"}${b?`，其中 ${b} 項優於需求`:""}。`,{x:0.75,y:6.4,w:8.5,h:0.5,fontSize:12,bold:true,valign:"middle"});}}}
+
+
   // feedback
   if(C.feedback.length){s=content("08　創意回饋","創意回饋");const n=C.feedback.length,cw=(9-0.25*(n-1))/n;
     C.feedback.forEach((f,k)=>{const x=0.5+k*(cw+0.25),last=k===n-1;card(s,x,1.45,cw,4.2,last?C_INK:C_TINT,{rectRadius:0.06});
